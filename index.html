@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Ceiba — Asistente</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0b;
+    --bg2: #161612;
+    --bg3: #1e1e18;
+    --gold: #c9a84c;
+    --gold-dim: #9b7e38;
+    --cream: #f0e8d5;
+    --cream-dim: #a89880;
+    --text: #e8dfc8;
+    --text-dim: #7a7060;
+    --border: rgba(201,168,76,0.15);
+    --radius: 16px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    height: 100vh;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 40px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .sidebar::before {
+    content: '';
+    position: absolute;
+    top: -80px;
+    left: -80px;
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, rgba(201,168,76,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .brand {
+    margin-bottom: 48px;
+  }
+
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.1s;
+  }
+
+  .brand-icon svg { width: 20px; height: 20px; fill: var(--gold); }
+
+  .brand-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--cream);
+    line-height: 1.1;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.2s;
+  }
+
+  .brand-tagline {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-top: 6px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.3s;
+  }
+
+  .menu-section {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .menu-section::-webkit-scrollbar { display: none; }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.4s;
+  }
+
+  .menu-category {
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards var(--delay, 0.5s);
+  }
+
+  .category-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 8px 0;
+    user-select: none;
+  }
+
+  .category-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+  }
+
+  .category-header:hover .category-dot { transform: scale(1.5); }
+
+  .category-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    color: var(--cream);
+    flex: 1;
+  }
+
+  .category-toggle {
+    font-size: 12px;
+    color: var(--text-dim);
+    transition: transform 0.3s ease;
+  }
+
+  .category-toggle.open { transform: rotate(180deg); }
+
+  .category-items {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    padding-left: 16px;
+  }
+
+  .category-items.open { max-height: 300px; }
+
+  .menu-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(201,168,76,0.06);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    gap: 8px;
+  }
+
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover .item-name { color: var(--gold); }
+
+  .item-name {
+    font-size: 13px;
+    color: var(--cream-dim);
+    transition: color 0.2s ease;
+    line-height: 1.3;
+  }
+
+  .item-price {
+    font-size: 12px;
+    color: var(--gold);
+    flex-shrink: 0;
+    font-weight: 400;
+  }
+
+  .sidebar-footer {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.8s;
+  }
+
+  .hours-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .hours-text {
+    font-size: 12px;
+    color: var(--cream-dim);
+    line-height: 1.8;
+  }
+
+  /* CHAT AREA */
+  .chat-area {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 28px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    opacity: 0;
+    animation: fadeDown 0.6s ease forwards 0.3s;
+  }
+
+  .chat-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--cream);
+  }
+
+  .chat-subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4caf74;
+    box-shadow: 0 0 8px rgba(76,175,116,0.5);
+    animation: pulse 2s ease infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .welcome-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    text-align: center;
+    gap: 16px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.5s;
+  }
+
+  .welcome-icon {
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .welcome-icon svg { width: 28px; height: 28px; fill: var(--gold); }
+
+  .welcome-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--cream);
+  }
+
+  .welcome-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    max-width: 340px;
+    line-height: 1.7;
+  }
+
+  .suggestions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .suggestion {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--cream-dim);
+    padding: 8px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .suggestion:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,168,76,0.05);
+  }
+
+  /* MESSAGE BUBBLES */
+  .message {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    animation: fadeUp 0.4s ease forwards;
+    max-width: 680px;
+  }
+
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    border: 1px solid var(--border);
+  }
+
+  .msg-avatar.bot {
+    background: rgba(201,168,76,0.08);
+    color: var(--gold);
+    font-family: 'Playfair Display', serif;
+  }
+
+  .msg-avatar.user-av {
+    background: rgba(240,232,213,0.06);
+    color: var(--cream-dim);
+  }
+
+  .msg-bubble {
+    padding: 14px 18px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 500px;
+  }
+
+  .message.bot .msg-bubble {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-top-left-radius: 4px;
+  }
+
+  .message.user .msg-bubble {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.2);
+    color: var(--cream);
+    border-top-right-radius: 4px;
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    padding: 6px 0;
+    align-items: center;
+  }
+
+  .typing-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: typingBounce 1.2s ease infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.15s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    padding: 24px 40px 32px;
+    border-top: 1px solid var(--border);
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards 0.6s;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 8px 8px 22px;
+    transition: border-color 0.25s ease;
+  }
+
+  .input-wrap:focus-within {
+    border-color: rgba(201,168,76,0.4);
+  }
+
+  .input-field {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .input-field::placeholder { color: var(--text-dim); }
+
+  .send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s ease;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover {
+    background: #e0bc60;
+    transform: scale(1.05);
+  }
+
+  .send-btn:active { transform: scale(0.97); }
+
+  .send-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--bg);
+  }
+
+  .send-btn:disabled {
+    background: var(--bg3);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .input-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 12px;
+    letter-spacing: 0.03em;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* DECORATIVE LINE */
+  .deco-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.3;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.5 2 5.5 4.5 5.5 8c0 2.5 1.5 4.7 3.7 5.7L8 20h8l-1.2-6.3C16.9 12.7 18.5 10.5 18.5 8c0-3.5-3-6-6.5-6z"/></svg>
+      </div>
+      <div class="brand-name">La Ceiba</div>
+      <div class="brand-tagline">Cocina de autor</div>
+    </div>
+
+    <div class="menu-section">
+      <div class="section-label">Nuestro menú</div>
+
+      <div class="menu-category" style="--delay: 0.5s">
+        <div class="category-header" onclick="toggleCategory(this)">
+          <div class="category-dot"></div>
+          <div class="category-name">Entradas</div>
+          <div class="category-toggle">▾</div>
+        </div>
+        <div class="category-items">
+          <div class="menu-item" onclick="askAbout('Ensalada caprese')">
+            <span class="item-name">Ensalada caprese</span>
+            <span class="item-price">$85</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Sopa del día')">
+            <span class="item-name">Sopa del día</span>
+            <span class="item-price">$70</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Guacamole con totopos')">
+            <span class="item-name">Guacamole con totopos</span>
+            <span class="item-price">$90</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-category" style="--delay: 0.6s">
+        <div class="category-header" onclick="toggleCategory(this)">
+          <div class="category-dot"></div>
+          <div class="category-name">Platos fuertes</div>
+          <div class="category-toggle">▾</div>
+        </div>
+        <div class="category-items">
+          <div class="menu-item" onclick="askAbout('Pasta primavera')">
+            <span class="item-name">Pasta primavera</span>
+            <span class="item-price">$130</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Bowl de quinoa')">
+            <span class="item-name">Bowl de quinoa</span>
+            <span class="item-price">$120</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Filete a la plancha')">
+            <span class="item-name">Filete a la plancha</span>
+            <span class="item-price">$180</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-category" style="--delay: 0.7s">
+        <div class="category-header" onclick="toggleCategory(this)">
+          <div class="category-dot"></div>
+          <div class="category-name">Bebidas</div>
+          <div class="category-toggle">▾</div>
+        </div>
+        <div class="category-items">
+          <div class="menu-item" onclick="askAbout('Café americano')">
+            <span class="item-name">Café americano</span>
+            <span class="item-price">$35</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Cappuccino')">
+            <span class="item-name">Cappuccino</span>
+            <span class="item-price">$45</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Jugo natural')">
+            <span class="item-name">Jugo natural</span>
+            <span class="item-price">$50</span>
+          </div>
+          <div class="menu-item" onclick="askAbout('Agua mineral')">
+            <span class="item-name">Agua mineral</span>
+            <span class="item-price">$25</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="hours-label">Horarios</div>
+      <div class="hours-text">
+        Lun – Sáb &nbsp; 8:00 – 22:00<br>
+        Domingos &nbsp; 9:00 – 20:00
+      </div>
+    </div>
+
+    <div class="deco-line"></div>
+  </aside>
+
+  <!-- CHAT -->
+  <main class="chat-area">
+    <div class="chat-header">
+      <div>
+        <div class="chat-title">Asistente La Ceiba</div>
+        <div class="chat-subtitle">Pregúntame sobre el menú, horarios o reservaciones</div>
+      </div>
+      <div class="status-dot" title="En línea"></div>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="welcome-msg" id="welcome">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+        </div>
+        <div class="welcome-title">Bienvenido</div>
+        <div class="welcome-sub">
+          Puedo ayudarte con información sobre nuestros platillos, precios y horarios.
+        </div>
+        <div class="suggestions">
+          <button class="suggestion" onclick="sendSuggestion('¿Tienen opciones vegetarianas?')">¿Opciones vegetarianas?</button>
+          <button class="suggestion" onclick="sendSuggestion('¿A qué hora abren?')">¿A qué hora abren?</button>
+          <button class="suggestion" onclick="sendSuggestion('¿Cuánto cuesta el filete?')">Precio del filete</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <input
+          class="input-field"
+          id="input"
+          type="text"
+          placeholder="Escribe tu pregunta..."
+          onkeydown="handleKey(event)"
+        >
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Respuestas basadas en nuestro menú real</div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+  const N8N_WEBHOOK = 'http://localhost:5678/webhook/chat';
+
+  function toggleCategory(header) {
+    const items = header.nextElementSibling;
+    const toggle = header.querySelector('.category-toggle');
+    const isOpen = items.classList.contains('open');
+    document.querySelectorAll('.category-items.open').forEach(el => {
+      el.classList.remove('open');
+      el.previousElementSibling.querySelector('.category-toggle').classList.remove('open');
+    });
+    if (!isOpen) {
+      items.classList.add('open');
+      toggle.classList.add('open');
+    }
+  }
+
+  function askAbout(item) {
+    document.getElementById('input').value = `¿Qué me puedes decir sobre ${item}?`;
+    document.getElementById('input').focus();
+  }
+
+  function sendSuggestion(text) {
+    document.getElementById('input').value = text;
+    sendMessage();
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function hideWelcome() {
+    const w = document.getElementById('welcome');
+    if (w) { w.style.display = 'none'; }
+  }
+
+  function addMessage(text, type) {
+    hideWelcome();
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = `message ${type}`;
+
+    const avatarLetter = type === 'bot' ? 'LC' : 'Tú';
+    div.innerHTML = `
+      <div class="msg-avatar ${type === 'bot' ? 'bot' : 'user-av'}">${type === 'bot' ? 'LC' : '✦'}</div>
+      <div class="msg-bubble">${text}</div>
+    `;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    return div;
+  }
+
+  function addTyping() {
+    hideWelcome();
+    const msgs = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'message bot';
+    div.id = 'typing';
+    div.innerHTML = `
+      <div class="msg-avatar bot">LC</div>
+      <div class="msg-bubble">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+    `;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('input');
+    const btn = document.getElementById('sendBtn');
+    const question = input.value.trim();
+    if (!question) return;
+
+    input.value = '';
+    btn.disabled = true;
+    addMessage(question, 'user');
+    addTyping();
+
+    try {
+      const res = await fetch(N8N_WEBHOOK, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+      removeTyping();
+      addMessage(data.answer || 'No pude obtener una respuesta.', 'bot');
+    } catch (err) {
+      removeTyping();
+      addMessage('Hubo un error al conectar con el asistente. Verifica que n8n esté corriendo.', 'bot');
+    } finally {
+      btn.disabled = false;
+      input.focus();
+    }
+  }
+
+  document.querySelector('.category-header').click();
+</script>
+</body>
+</html>

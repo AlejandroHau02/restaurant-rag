@@ -1,0 +1,108 @@
+{
+  "name": "02 - Chat RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6c370b73-0e4f-4aa3-8e78-01d8353b76c9",
+      "name": "Webhook",
+      "webhookId": "83c7fa26-6cd2-4082-9a07-4c8060386bec"
+    },
+    {
+      "parameters": {
+        "jsCode": "const question = $input.first().json.body.question;\nreturn [{ json: { question } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "350c4c66-ac46-4e90-8ec4-b4c3e011e7fb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const https = require('https');\n\nconst SUPABASE_URL = 'https://TU_SUPABASE_URL.supabase.co';\nconst SUPABASE_KEY = 'TU_SUPABASE_ANON_KEY';\n\nconst question = $input.first().json.question;\n\n// 1. Generar embedding de la pregunta con Ollama\nconst embeddingRaw = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ model: 'nomic-embed-text', prompt: question });\n  const req = require('http').request({\n    hostname: 'host.docker.internal',\n    port: 11434,\n    path: '/api/embeddings',\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }\n  }, (res) => {\n    let data = '';\n    res.on('data', chunk => data += chunk);\n    res.on('end', () => resolve(JSON.parse(data)));\n  });\n  req.on('error', reject);\n  req.write(body);\n  req.end();\n});\n\nconst queryEmbedding = embeddingRaw.embedding;\n\n// 2. Buscar chunks similares en Supabase\nconst searchResult = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ query_embedding: queryEmbedding, match_count: 3 });\n  const req = https.request({\n    hostname: SUPABASE_URL,\n    path: '/rest/v1/rpc/match_documents',\n    method: 'POST',\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Content-Length': Buffer.byteLength(body)\n    }\n  }, (res) => {\n    let data = '';\n    res.on('data', chunk => data += chunk);\n    res.on('end', () => resolve(JSON.parse(data)));\n  });\n  req.on('error', reject);\n  req.write(body);\n  req.end();\n});\n\n// 3. Armar contexto\nconst context = searchResult.map(r => r.content).join('\\n');\n\nreturn [{ json: { question, context } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9ad4cec1-f501-4100-b926-b73992e023a6",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const https = require('http');\n\nconst question = $input.first().json.question;\nconst context = $input.first().json.context;\n\nconst prompt = `Eres un asistente de restaurante. Responde SOLO basándote en este contexto:\n\n${context}\n\nPregunta: ${question}\n\nSi la respuesta no está en el contexto, di \"No tengo esa información\".`;\n\nconst result = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({\n    model: 'llama3.2',\n    prompt: prompt,\n    stream: false\n  });\n  const req = https.request({\n    hostname: 'host.docker.internal',\n    port: 11434,\n    path: '/api/generate',\n    method: 'POST',\n    headers: {\n      'Content-Type': 'application/json',\n      'Content-Length': Buffer.byteLength(body)\n    }\n  }, (res) => {\n    let data = '';\n    res.on('data', chunk => data += chunk);\n    res.on('end', () => resolve(JSON.parse(data)));\n  });\n  req.on('error', reject);\n  req.write(body);\n  req.end();\n});\n\nreturn [{ json: { question, answer: result.response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "4bd8f79c-76ed-45ef-940d-285ae2e0cdb1",
+      "name": "Code in JavaScript2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f4519edc-3e67-44f5-924e-463a89e2a6e3",
+  "meta": {
+    "instanceId": "b091ffcd926a5a28ae2c02d9d8b7d9fdd49d542bd7ea754ebbc70a989428c3f2"
+  },
+  "id": "0qdHNCWQVo4zpzhs",
+  "tags": []
+}

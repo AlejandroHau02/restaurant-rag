@@ -1,0 +1,113 @@
+{
+  "name": "01 - Ingesta de Menú",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ingest",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8ddf64ee-c4b9-4db2-a53d-6017d8dbe634",
+      "name": "Webhook",
+      "webhookId": "6ad80638-3c81-4886-bae0-737c278694af"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.body.menu;\n\nconst chunkSize = 500;\nconst chunks = [];\n\nfor (let i = 0; i < text.length; i += chunkSize) {\n  const chunk = text.slice(i, i + chunkSize).trim();\n  if (chunk.length > 0) {\n    chunks.push({\n      json: {\n        content: chunk,\n        metadata: { source: \"menu\", index: chunks.length }\n      }\n    });\n  }\n}\n\nreturn chunks;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "6e1be822-ec5d-4066-bb11-f4eb9b54dbf6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/embeddings",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"nomic-embed-text\",\n  \"prompt\": \"={{ $json.content }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "473dcbca-d268-4ebd-97e6-028a59112154",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const https = require('https');\n\nconst SUPABASE_URL = 'https://TU_SUPABASE_URL.supabase.co';\nconst SUPABASE_KEY = 'TU_SUPABASE_ANON_KEY';\n\nconst content = $('Code in JavaScript').item.json.content;\nconst embedding = $input.first().json.embedding;\nconst metadata = $('Code in JavaScript').item.json.metadata;\n\nconst body = JSON.stringify({ content, embedding, metadata });\n\nconst result = await new Promise((resolve, reject) => {\n  const req = https.request({\n    hostname: SUPABASE_URL,\n    path: '/rest/v1/documents',\n    method: 'POST',\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Prefer': 'return=representation',\n      'Content-Length': Buffer.byteLength(body)\n    }\n  }, (res) => {\n    let data = '';\n    res.on('data', chunk => data += chunk);\n    res.on('end', () => resolve({ status: res.statusCode, body: data }));\n  });\n  req.on('error', reject);\n  req.write(body);\n  req.end();\n});\n\nreturn [{ json: result }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5b4a2f7b-cdb0-4d6d-9918-b9fb4e94359e",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2e7a3940-de11-4747-8c5a-e0753525f3df",
+  "meta": {
+    "instanceId": "b091ffcd926a5a28ae2c02d9d8b7d9fdd49d542bd7ea754ebbc70a989428c3f2"
+  },
+  "id": "Yx4qEwSG01NWHW5t",
+  "tags": []
+}
